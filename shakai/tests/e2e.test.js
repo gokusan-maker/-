@@ -154,6 +154,12 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     for (let i = 0; i < rn; i++) { await p.click('.choice[data-k="0"]'); await p.click('#next'); }
     await p.waitForSelector('.result-top');
     await p.click('#home');
+    // 分野をえらぶ：歴史だけ → 歴史の問題（と年号の資料問題）だけが出る
+    await p.click('[data-mode="x:exam"]'); await p.click('#ex-field [data-f=his]'); await p.click('[data-c=mini]'); await p.click('#submit');
+    await p.waitForSelector('.field-scores');
+    const fs = await p.$$eval('.fs .tag', x => x.map(e => e.textContent));
+    if (fs.join() !== '歴史') throw new Error('歴史だけのテストにほかの分野がまざる ' + fs.join());
+    await p.click('#back'); await p.click('#ex-field [data-f=all]'); await p.click('#home');
     await p.click('[data-mode="x:exam"]');
     if (!(await p.$('.exam-chart'))) throw new Error('成績グラフがない');
     // 途中でホームにもどってもタイマーが画面を書きかえないこと

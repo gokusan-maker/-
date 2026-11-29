@@ -24,26 +24,26 @@
 
     // 分野の割合を守りつつ、単元がかたよらないように順番に1問ずつ取る
     // 資料問題（白地図・年号・地図記号・雨温図）。本番の入試のように、図を見て答える問題をまぜる
-    function material(k) {
+    function material(k, field = 'all') {
       const MAP = window.SHAKAI_MAP, SYM = window.SHAKAI_SYMBOLS, CL = window.SHAKAI_CLIMATE, EV = window.SHAKAI.EVENTS;
       const makers = [];
-      if (EV) makers.push(i => {
+      if (EV && (field === 'all' || field === 'his')) makers.push(i => {
         const ev = shuffle(EV)[0];
         const near = [];
         EV.slice().sort((a, b) => Math.abs(a.y - ev.y) - Math.abs(b.y - ev.y)).forEach(e => { if (e.y !== ev.y && !near.includes(e.y) && near.length < 3) near.push(e.y); });
         const unit = ev.y < 1185 ? 'h1' : ev.y < 1603 ? 'h2' : ev.y < 1868 ? 'h3' : ev.y < 1945 ? 'h4' : 'h5';
         return { id: `x-nengo-${i}`, unit, q: `「${ev.t}」${/[るすつくぶむう]$/.test(ev.t) ? 'のは' : 'は'}何年？`, a: `${ev.y}年`, ch: near.map(y => `${y}年`), e: ev.goro || '' };
       });
-      if (MAP && MAP.mapSvg) makers.push(i => {
+      if (MAP && MAP.mapSvg && (field === 'all' || field === 'geo')) makers.push(i => {
         const p = shuffle(MAP.PREFS)[0];
         const near = MAP.PREFS.filter(x => x !== p).sort((a, b) => MAP.dist(a, p) - MAP.dist(b, p)).slice(0, 5);
         return { id: `x-map-${i}`, unit: 'g1', q: '地図で色のついている都道府県は？', qHtml: `<div class="ex-map">${MAP.mapSvg({ labels: false, highlight: p.i, region: false })}</div>`, a: p.name, ch: shuffle(near).slice(0, 3).map(x => x.name), e: `県庁所在地は${p.cap}。${p.note}` };
       });
-      if (SYM) makers.push(i => {
+      if (SYM && (field === 'all' || field === 'geo')) makers.push(i => {
         const s = shuffle(SYM)[0];
         return { id: `x-sym-${i}`, unit: 'g8', q: 'この地図記号は何を表している？', qHtml: `<div class="sym-big"><svg class="sym" viewBox="0 0 100 100" aria-hidden="true">${s.svg}</svg></div>`, a: s.name, ch: shuffle(SYM.filter(x => x !== s)).slice(0, 3).map(x => x.name), e: s.note };
       });
-      if (CL) makers.push(i => {
+      if (CL && (field === 'all' || field === 'geo')) makers.push(i => {
         const c = shuffle(CL.CITIES)[0];
         return { id: `x-cl-${i}`, unit: 'g3', q: 'この雨温図は、どの気候のもの？', qHtml: `<div class="ex-chart">${CL.chart(c)}</div>`, a: c.climate, ch: shuffle(CL.CITIES.filter(x => x !== c)).slice(0, 3).map(x => x.climate), e: `${c.city}。${c.point}` };
       });
@@ -59,16 +59,17 @@
       return out;
     }
 
-    function compose(n) {
-      // 2割ほどを資料問題にする（ミニ3問・標準6問・ロング10問）
+    function compose(n, field = 'all') {
+      // 2割ほどを資料問題にする（ミニ3問・標準6問・ロング10問）。公民だけのときは資料問題なし
       const k = Math.round(n * .2);
-      const mat = material(k);
-      return shuffle(composeItems(n - mat.length).concat(mat));
+      const mat = material(k, field);
+      return shuffle(composeItems(n - mat.length, field).concat(mat));
     }
-    function composeItems(n) {
+    function composeItems(n, field = 'all') {
       const out = [];
-      FIELDS.forEach(f => {
-        const k = Math.round(n * RATIO[f.id]);
+      const ratio = field === 'all' ? RATIO : { [field]: 1 };
+      FIELDS.filter(f => ratio[f.id]).forEach(f => {
+        const k = Math.round(n * ratio[f.id]);
         const pools = UNITS.filter(u => u.field === f.id).map(u => shuffle(u.items));
         let i = 0;
         while (out.filter(it => App.UNIT[it.unit].field === f.id).length < k && pools.some(p => p.length)) {
@@ -85,7 +86,8 @@
       const last = h.slice(-10);
       view.innerHTML = `
         <h2 style="margin-top:4px">📋 実力テスト</h2>
-        <p class="muted">地理4割・歴史4割・公民2割で出題します。解答中は正解が表示されません。問題を行き来して見直し、最後に提出してください。</p>
+        <p class="muted">「3分野」は地理4割・歴史4割・公民2割で出題します。解答中は正解が表示されません。問題を行き来して見直し、最後に提出してください。</p>
+        <div class="seg" id="ex-field" style="margin-bottom:10px">${[['all', '3分野'], ['geo', '地理'], ['his', '歴史'], ['civ', '公民']].map(([v, t]) => `<button data-f="${v}" class="${(st().field || 'all') === v ? 'on' : ''}">${t}</button>`).join('')}</div>
         <div class="units">
           ${COURSES.map(c => {
             const mine = h.filter(x => x.course === c.id);
@@ -104,19 +106,21 @@
         <div class="card table-wrap"><table class="utable">
           <thead><tr><th>日付</th><th>テスト</th><th>得点</th>${FIELDS.map(f => `<th>${f.name}</th>`).join('')}</tr></thead>
           <tbody>${h.slice(-10).reverse().map(x => `<tr><td>${x.date.slice(5).replace('-', '/')}</td>
-            <td>${(COURSES.find(c => c.id === x.course) || {}).name || ''}</td><td><b>${x.score}</b></td>
+            <td>${(COURSES.find(c => c.id === x.course) || {}).name || ''}${x.field && x.field !== 'all' ? `（${{ geo: '地理', his: '歴史', civ: '公民' }[x.field]}）` : ''}</td><td><b>${x.score}</b></td>
             ${FIELDS.map(f => `<td>${x.fields[f.id] ? `${x.fields[f.id][0]}/${x.fields[f.id][1]}` : '–'}</td>`).join('')}</tr>`).join('')}</tbody>
         </table></div>` : ''}
         <div class="row" style="margin-top:16px"><button class="btn sub" id="home">ホームへ</button></div>`;
       $$('[data-c]').forEach(b => b.onclick = () => start(COURSES.find(c => c.id === b.dataset.c)));
+      $$('#ex-field button').forEach(b => b.onclick = () => { st().field = b.dataset.f; App.save(); menu(); });
       $('#home').onclick = App.goHome;
       window.scrollTo(0, 0);
     }
 
     function start(course) {
-      const items = compose(course.n);
+      const field = st().field || 'all';
+      const items = compose(course.n, field);
       const ex = {
-        course, items,
+        course, items, field,
         opts: items.map(it => App.choicesFor(it)),
         ans: items.map(() => null),
         i: 0,
@@ -202,7 +206,7 @@
       });
       const s = st();
       const prev = s.history.filter(x => x.course === ex.course.id).slice(-1)[0];
-      s.history.push({ date: App.today(), course: ex.course.id, score, fields });
+      s.history.push({ date: App.today(), course: ex.course.id, score, fields, field: ex.field || 'all' });
       if (s.history.length > HISTORY_MAX) s.history.splice(0, s.history.length - HISTORY_MAX);
       App.save();
       sound.done();
