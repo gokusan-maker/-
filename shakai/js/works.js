@@ -116,6 +116,29 @@
     };
   }
 
+  // 年表ワーク（逆）：年を見て、語群からできごとを記号でえらぶ
+  const KANA30 = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホ'.split('');
+  function buildTimelineRev(SH, eraId) {
+    const era = ERAS.find(e => e.id === eraId);
+    const evs = SH.EVENTS.filter(e => e.y >= era.from && e.y <= era.to).slice().sort((a, b) => a.y - b.y);
+    // 語群の並びは年と関係なく、毎回同じになるようにまぜる
+    const bank = evs.slice().sort((a, b) => ((a.y * 7919) % 101) - ((b.y * 7919) % 101) || a.y - b.y);
+    const sym = new Map(bank.map((e, k) => [e, KANA30[k]]));
+    const title = `年表ワーク（逆） ${era.name}`;
+    const half = Math.ceil(evs.length / 2);
+    const rows = (part, from, key) => part.map((e, k) => `<tr><td class="no">${from + k + 1}</td><td class="yr">${e.y}年</td>
+      <td>${key ? `<b>${sym.get(e)}</b>　${esc(e.t)}` : '<span class="wk-box"></span>'}</td></tr>`).join('');
+    return {
+      title, summary: `${evs.length}の年のできごとを語群からえらぶ`,
+      html: `<section class="lp-page">${head(title, 'ワーク', `<span class="lp-score"><i></i>／${evs.length}</span>`)}
+          <p class="lp-lead">それぞれの年に起こったできごとを、下の<b>語群</b>からえらんで記号で答えましょう。</p>
+          <div class="wk-cols"><table class="wk-tl rev">${rows(evs.slice(0, half), 0, false)}</table><table class="wk-tl rev">${rows(evs.slice(half), half, false)}</table></div>
+          <div class="wk-bank"><b>語群</b><ol>${bank.map(e => `<li><b>${sym.get(e)}</b> ${esc(e.t)}</li>`).join('')}</ol></div></section>
+        <section class="lp-page lp-teacher">${cut}${head(title, '解答（先生用）')}
+          <div class="wk-cols"><table class="wk-tl rev key">${rows(evs.slice(0, half), 0, true)}</table><table class="wk-tl rev key">${rows(evs.slice(half), half, true)}</table></div></section>`
+    };
+  }
+
   /* ---------- 地図記号 ---------- */
   function buildSymbols(SH) {
     const S = SH.SYMBOLS;
@@ -137,6 +160,7 @@
     { id: 'cap', title: '白地図② 県庁所在地', build: SH => buildCapitals(SH) },
     { id: 'region', title: '白地図③ 地方区分', build: SH => buildRegions(SH) },
     ...ERAS.map(e => ({ id: 'tl-' + e.id, title: `年表ワーク ${e.name}`, build: SH => buildTimeline(SH, e.id) })),
+    ...ERAS.map(e => ({ id: 'tr-' + e.id, title: `年表ワーク（逆） ${e.name}`, build: SH => buildTimelineRev(SH, e.id) })),
     { id: 'sym', title: '地図記号ワーク', build: SH => buildSymbols(SH) }
   ];
   const pdfName = w => `print/資料ワーク/${w.title.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_')}.pdf`;
@@ -161,6 +185,14 @@
   .wk-tl .yr { width: 30mm; white-space: nowrap; }
   .wk-tl .yr .wk-ans { width: 18mm; border-bottom: 1px solid #111; flex: none; }
   .wk-tl small { display: block; font-size: 8pt; color: #b5541f; }
+  .wk-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .wk-tl.rev td { padding: .8mm 1.5mm; }
+  .wk-tl.rev .yr { width: 20mm; font-weight: 700; }
+  .wk-box { display: inline-block; width: 13mm; height: 6mm; border: 1.2px solid #111; border-radius: 2px; vertical-align: middle; }
+  .wk-bank { margin-top: 5mm; border: 1.5px solid #111; border-radius: 6px; padding: 3mm 4mm; }
+  .wk-bank ol { list-style: none; margin: 2mm 0 0; padding: 0; columns: 2; column-gap: 6mm; font-size: 9pt; line-height: 1.45; }
+  .wk-bank li { break-inside: avoid; padding: .3mm 0; }
+  .wk-bank li b { display: inline-block; width: 5mm; }
   .wk-syms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5mm; }
   .wk-sym { border: 1.2px solid #111; border-radius: 4px; padding: 1.5mm 2mm 2mm; display: flex; flex-direction: column; align-items: center; gap: 1mm; position: relative; min-height: 31mm; }
   .wk-sym .lp-no { position: absolute; top: 1.5mm; left: 1.5mm; }
@@ -175,7 +207,7 @@
     return `<p class="muted">白地図・年表・地図記号の書きこみワークです。授業のはじめの確認や、宿題・家庭学習に。どれも後ろに解答がついています。</p>
       <div class="units">${LIST.map(w => `
         <div class="card pr-row">
-          <span class="uico">${w.id.startsWith('tl') ? '📜' : w.id === 'sym' ? '📍' : '🗾'}</span>
+          <span class="uico">${w.id.startsWith('tl') || w.id.startsWith('tr') ? '📜' : w.id === 'sym' ? '📍' : '🗾'}</span>
           <span class="pr-info"><span class="uname">${esc(w.title)}</span></span>
           <span class="pr-btns">
             <button class="btn sub pr-work" data-w="${w.id}">見る・印刷</button>
