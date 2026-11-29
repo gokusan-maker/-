@@ -296,6 +296,17 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     await p.click('[data-tab=book]');
     const m2 = await p.evaluate(() => JSON.parse(localStorage['shakai-drill-v1']).ext.monster);
     if (m2.wear.neck !== 'bell' || m2.room !== 'kofun' || m2.coins < 500 - 20 - 50 - 100 || m2.coins > 500 - 20 - 50 - 100 + 60) throw new Error('ショップ ' + JSON.stringify(m2));
+    // 出会って7日目のあいさつ（夜はねむっているので昼間だけ確かめる）
+    const hour = await p.evaluate(() => new Date().getHours());
+    if (hour >= 6 && hour < 22) {
+      await p.evaluate(() => {
+        const S = JSON.parse(localStorage['shakai-drill-v1']); const d = new Date(); d.setDate(d.getDate() - 6);
+        S.ext.monster.born = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        delete S.ext.monster.trip; localStorage['shakai-drill-v1'] = JSON.stringify(S);
+      });
+      await p.goto(URL);
+      if (!(await p.textContent('#mon-card')).includes('出会って7日目')) throw new Error('記念日のあいさつが出ない');
+    }
     // 今日のミッションとおみやげ
     const ms = await p.evaluate(() => JSON.parse(localStorage['shakai-drill-v1']).ext.monster.mission);
     if (!ms || ms.ids.length !== 3 || ms.prog === undefined) throw new Error('今日のミッションがない ' + JSON.stringify(ms));

@@ -306,9 +306,30 @@
       hello: ['今日もいっしょにがんばろう！', 'おかえり！待ってたよ', '社会、たのしいね！', 'きょうは何を勉強する？'],
       night: ['むにゃむにゃ…', 'Zzz…', 'おやすみ…'],
       pet: ['えへへ', 'くすぐったい！', 'うれしい！', 'もっとなでて〜'],
+      petLove: ['だいすき！', 'ずっといっしょだよ', 'きみと勉強するの、たのしい！', 'えへへ、なでなでうれしいな'],
       eat: ['もぐもぐ…おいしい！', 'ごちそうさま！', 'げんきでた！']
     };
     const pick = a => a[Math.floor(Math.random() * a.length)];
+    const daysFrom = d => d ? Math.round((new Date(App.today() + 'T00:00:00') - new Date(d + 'T00:00:00')) / 86400000) : 0;
+    // 今の状況に合わせたあいさつ（記念日・連続学習・進化が近い・まだ勉強していない、など）
+    function greet() {
+      if (night()) return pick(VOICE.night);
+      const m = M(), st = App.state, lines = [];
+      const met = daysFrom(m.born) + 1;
+      if ([7, 30, 50, 100, 200, 365].includes(met)) return `出会って${met}日目！ いつもありがとう`;
+      // 連続日数は、今日か昨日に勉強していれば続いている（日付は端末の地域の時刻で数える）
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      const yesterday = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+      const streak = st.lastDay === App.today() || st.lastDay === yesterday ? st.streak : 0;
+      if ([3, 7, 14, 30, 50, 100].includes(streak)) lines.push(`${streak}日連続で勉強してるね！すごい！`);
+      const lv = levelInfo(m.xp).level, next = STAGES.find(x => x.min > lv);
+      if (next && next.min - lv <= 2) lines.push(`あと${next.min - lv}レベルで進化しそう…！`);
+      const today = (st.days || {})[App.today()] || 0, h = new Date().getHours();
+      if (!today && h >= 16) lines.push('きょうはまだ勉強してないよ。いっしょにやろう！');
+      if (today >= (st.settings.goal || 20) && st.settings.goal) lines.push('きょうの目標たっせい！ えらい！');
+      if (lines.length) return pick(lines);
+      return pick(h < 11 ? ['おはよう！今日もがんばろう', ...VOICE.hello] : h < 17 ? ['こんにちは！', ...VOICE.hello] : ['おかえり！今日もおつかれさま', ...VOICE.hello]);
+    }
 
     const shown = () => App.state.settings.monster !== false;
     function bubble(text) {
@@ -422,7 +443,7 @@
           <span class="mon-card-info">
             <span class="mon-card-name"><b>${esc(m.name)}</b> <span class="muted">${esc(formName(st, m.branch))}</span></span>
             <span class="mon-card-lv">Lv${li.level}<span class="bar"><i style="width:${li.into / li.need * 100}%"></i></span></span>
-            <span class="mon-card-say">${m.trip ? '🎁 おみやげがあるよ！' : esc(night() ? pick(VOICE.night) : pick(VOICE.hello))}</span>
+            <span class="mon-card-say">${m.trip ? '🎁 おみやげがあるよ！' : esc(greet())}</span>
             <span class="mon-card-ms">📋 今日のミッション ${mission().done.length}/3${weekend() ? '　<b class="mon-wk">週末はXP2倍！</b>' : ''}</span>
           </span>
           <span class="mon-coin">🪙 ${m.coins}</span>
@@ -455,7 +476,7 @@
             ${roomBg(m.room)}
             <g transform="translate(150 196)" class="mon-tap">${haniwa(m, { sleeping: night(), crack: st.id === 'egg' && li.into >= li.need * .6 })}</g>
           </svg>
-          <div class="mon-say" id="mon-say">${esc(night() ? pick(VOICE.night) : pick(VOICE.hello))}</div>
+          <div class="mon-say" id="mon-say">${esc(greet())}</div>
         </div>
         <div class="card mon-status">
           <div class="mon-st-head"><b class="mon-name">${esc(m.name)}</b><button class="linkbtn" id="mon-rename">名前をかえる</button><span class="mon-coin">🪙 ${m.coins}</span></div>
@@ -486,7 +507,7 @@
       $('.mon-tap').onclick = () => {
         const g = $('.mon-tap');
         g.classList.remove('jump'); void g.getBBox(); g.classList.add('jump');
-        $('#mon-say').textContent = night() ? pick(VOICE.night) : pick(VOICE.pet);
+        $('#mon-say').textContent = night() ? pick(VOICE.night) : pick(hearts() >= 4 ? VOICE.petLove.concat(VOICE.pet) : VOICE.pet);
         sound.ok();
       };
       bindShop(m);
