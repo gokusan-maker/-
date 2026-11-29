@@ -72,12 +72,20 @@
       const c = choose(it);
       return { it, kind: 'choice', choices: c, key: KANA[c.indexOf(it.a)] };
     });
+    // 地理の単元の確認テストには、白地図の資料問題（2つ答える）を最後に入れる
+    const M = opts.map;
+    let mapPrefs = null;
+    if (M && field && field.id === 'geo' && unit && !testOnly) {
+      const near = M.PREFS.filter(p => items.some(it => it.a === p.name || it.q.includes(p.name)));
+      mapPrefs = shuffle(near.length >= 2 ? near : M.PREFS, seed + 'm').slice(0, 2);
+    }
+    const TNi = mapPrefs ? TN - 2 : TN;
     // 確認テスト：練習問題とは別の並びで20問（記号10問＋記述10問をめざす）
     const pool = shuffle(items, seed + 't');
     const ch = pool.filter(needsChoice), wr = pool.filter(it => !needsChoice(it));
-    let test = [...ch.slice(0, Math.ceil(TN / 2)), ...wr.slice(0, Math.ceil(TN / 2))];
-    if (test.length < TN) test = test.concat(pool.filter(it => !test.includes(it)).slice(0, TN - test.length));
-    test = shuffle(test.slice(0, TN), seed + 'o').map(it => {
+    let test = [...ch.slice(0, Math.ceil(TNi / 2)), ...wr.slice(0, Math.ceil(TNi / 2))];
+    if (test.length < TNi) test = test.concat(pool.filter(it => !test.includes(it)).slice(0, TNi - test.length));
+    test = shuffle(test.slice(0, TNi), seed + 'o').map(it => {
       // 確認テストでは、記述の問題の一部も記号にして形式を変える
       if (needsChoice(it) || /[0-9]/.test(it.a)) {
         const c = choose(it);
@@ -85,9 +93,13 @@
       }
       return { it, kind: 'write' };
     });
-    // 1問の点数（20問なら5点）。100点にならない問題数のときは、合計点をそのまま表示する
-    const pts = Math.max(1, Math.floor(100 / Math.max(1, test.length)));
-    const total = pts * test.length;
+    if (mapPrefs) {
+      test.push({ kind: 'map', prefs: mapPrefs, it: { q: '地図中の①・②の都道府県名を書きなさい。', a: `①${mapPrefs[0].name}　②${mapPrefs[1].name}`, e: '' } });
+    }
+    // 答える数（資料問題は2つ答える）と1問の点数（20なら5点）。100点にならないときは合計点をそのまま表示する
+    const nAns = test.length + (mapPrefs ? 1 : 0);
+    const pts = Math.max(1, Math.floor(100 / Math.max(1, nAns)));
+    const total = pts * nAns;
     const minutes = opts.minutes || 45;
     const plan = minutes >= 90
       ? [['導入・前回のふり返り', 10], ['要点の説明', 25], ['練習問題', 25], ['確認テスト', 20], ['答え合わせ・ふり返り', 10]]
@@ -102,7 +114,18 @@
       </header>`;
 
     const ans = it => `${esc(it.a)}${READ[it.a] ? `<small>（${esc(READ[it.a])}）</small>` : ''}`;
-    const qItem = (q, k, withPts) => `
+    // 白地図の資料問題（番号の都道府県に①②をつけた小さな地図）
+    const CELL = 44, GAP = 3;
+    const mapSvg = prefs => `<svg class="lp-map" viewBox="-4 -4 ${14 * CELL + 8} ${10 * CELL + 8}">${M.PREFS.map(p => {
+      const x = p.x * CELL + GAP / 2, y = p.y * CELL + GAP / 2, w = p.w * CELL - GAP, h = p.h * CELL - GAP, k = prefs.indexOf(p);
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${k >= 0 ? '#ffe9a8' : '#fff'}" stroke="#333" stroke-width="${k >= 0 ? 2.5 : 1.1}"/>` +
+        (k >= 0 ? `<text x="${x + w / 2}" y="${y + h / 2}" font-size="20" font-weight="700" text-anchor="middle" dominant-baseline="central">${'①②'[k]}</text>` : '');
+    }).join('')}</svg>`;
+    const qItem = (q, k, withPts) => q.kind === 'map' ? `
+      <li class="lp-q map">
+        <div class="lp-qt"><span class="lp-no">${k + 1}</span>${esc(q.it.q)}${withPts ? `<span class="lp-pts">（各${pts}点）</span>` : ''}</div>
+        <div class="lp-mapq">${mapSvg(q.prefs)}<div class="lp-mapans"><span>①</span><div class="lp-box"></div><span>②</span><div class="lp-box"></div></div></div>
+      </li>` : `
       <li class="lp-q ${q.kind}">
         <div class="lp-qt"><span class="lp-no">${k + 1}</span>${esc(q.it.q)}${withPts ? `<span class="lp-pts">（${pts}点）</span>` : ''}</div>
         ${q.kind === 'choice'
@@ -133,6 +156,7 @@
     // 問題の高さ（mm）を文字数と選択肢から見積もって、A4に収まる分ずつページに分ける
     const lines = (t, per) => Math.max(1, Math.ceil(String(t).length / per));
     const estimate = (q, withPts) => {
+      if (q.kind === 'map') return 92;
       const qh = lines(q.it.q + (withPts ? '（5点）' : ''), 31) * 5.8;
       if (q.kind !== 'choice') return Math.max(10.5, qh) + 3.2;
       const rows = [[0, 1], [2, 3]].map(([a, b]) => Math.max(lines(q.choices[a] || '', 15), lines(q.choices[b] || '', 15)) * 5.3);
@@ -174,7 +198,7 @@
     const testPages = tPages.map((qs, pi, arr) => `
       <section class="lp-page">
         ${head(`${testOnly ? 'テスト' : '確認テスト'}${vlabel}${arr.length > 1 ? `（${pi + 1}/${arr.length}）` : ''}`, `<span class="lp-score big"><i></i>／${total}点</span>`)}
-        ${pi === 0 ? `<p class="lp-lead">教科書やノートを見ないで答えましょう。全${test.length}問・1問${pts}点（${total}点満点）。</p>` : ''}
+        ${pi === 0 ? `<p class="lp-lead">教科書やノートを見ないで答えましょう。全${test.length}問${mapPrefs ? '（最後の資料問題は2つ答えます）' : ''}・1問${pts}点（${total}点満点）。</p>` : ''}
         <ol class="lp-qs">${qs.map((q, k) => qItem(q, startNo(tPages, pi) + k, true)).join('')}</ol>
       </section>`).join('');
 
@@ -194,7 +218,7 @@
       </section>`).join('')}`;
 
     return {
-      title, practice: testOnly ? 0 : practice.length, test: test.length,
+      title, practice: testOnly ? 0 : practice.length, test: nAns,
       summary: testOnly ? 0 : (summaryPages ? items.length : 0),
       html: testOnly ? testPages + teacher : cover + summaryPages + practicePages + testPages + teacher
     };
@@ -244,6 +268,11 @@
   .lp-refl p { margin: 1mm 0; }
   .lp-lines i { display: block; height: 8mm; border-bottom: 1px solid #888; }
   .lp-teacher { background: #fffdf5; }
+  .lp-q.map { display: block; }
+  .lp-mapq { display: grid; grid-template-columns: 1fr 46mm; gap: 4mm; align-items: center; margin-top: 2mm; }
+  .lp-map { width: 100%; height: auto; max-height: 72mm; }
+  .lp-mapans { display: grid; grid-template-columns: 7mm 1fr; gap: 3mm 2mm; align-items: center; font-size: 13pt; font-weight: 700; }
+  .lp-mapans .lp-box { grid-area: auto; width: auto; min-height: 11mm; align-self: stretch; }
   .lp-sum { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
   .lp-sum td { border-bottom: 1px dotted #aaa; padding: 1.1mm 1.5mm; vertical-align: middle; line-height: 1.45; }
   .lp-sum .no { width: 7mm; color: #666; font-weight: 700; text-align: right; }

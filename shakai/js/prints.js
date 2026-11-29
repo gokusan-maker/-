@@ -104,7 +104,7 @@
     function preview(opts) {
       ensureCss();
       App.onKey(null);
-      const doc = opts.doc || L.build(window.SHAKAI, { ...opts, readings: window.SHAKAI_READINGS || {} });
+      const doc = opts.doc || L.build(window.SHAKAI, { ...opts, readings: window.SHAKAI_READINGS || {}, map: window.SHAKAI_MAP });
       view.innerHTML = `
         <div class="pr-bar no-print">
           <button class="btn sub" id="back">‹ もどる</button>

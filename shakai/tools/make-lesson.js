@@ -62,7 +62,7 @@ const FONT = '<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic
   const versions = checkOnly ? ['A', 'B', 'C'] : [undefined];
   for (const { u, no } of targets) {
     for (const version of versions) {
-      const doc = L.build(SH, { unitId: u.id, no, minutes, version: version === 'A' ? undefined : version, readings: ctx.window.SHAKAI_READINGS });
+      const doc = L.build(SH, { unitId: u.id, no, minutes, version: version === 'A' ? undefined : version, readings: ctx.window.SHAKAI_READINGS, map: ctx.window.SHAKAI_MAP });
       await render(doc, nameOf(no, u), `第${no}回 ${u.name}${version ? `（${version}）` : ''}：練習${doc.practice}問・確認テスト${doc.test}問`);
     }
   }

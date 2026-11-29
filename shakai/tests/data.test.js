@@ -135,6 +135,9 @@ UNITS.forEach(u => {
   // テストの種類B・Cは、Aとちがう問題・並びになる
   const b = ctx.window.SHAKAI_LESSON.build(ctx.window.SHAKAI, { unitId: u.id, no: 1, version: 'B' });
   check(b.html !== doc.html && b.test === 20, `${u.id}: テストの種類Bが作れない`);
+  // 白地図つき（地理の単元だけ資料問題が入り、答えの数は20のまま）
+  const wm = ctx.window.SHAKAI_LESSON.build(ctx.window.SHAKAI, { unitId: u.id, no: 1, map: ctx.window.SHAKAI_MAP });
+  check(wm.test === 20 && wm.html.includes('class="lp-map"') === (u.field === 'geo'), `${u.id}: 白地図の資料問題の入り方がおかしい`);
 });
 ctx.window.SHAKAI_PRINT_TESTS.forEach(t => {
   const items = t.fieldId ? UNITS.filter(u => u.field === t.fieldId).flatMap(u => u.items) : all;
