@@ -65,6 +65,7 @@
     { id: 'mugiwara', slot: 'head', name: 'むぎわらぼうし', icon: '👒', price: 90 },
     { id: 'eboshi', slot: 'head', name: 'えぼし', icon: '🎩', price: 120 },
     { id: 'crown', slot: 'head', name: 'おうかん', icon: '👑', price: 200 },
+    { id: 'santa', slot: 'head', name: 'サンタぼうし', icon: '🎅', price: 80, months: [12] },
     { id: 'glasses', slot: 'face', name: 'まるメガネ', icon: '👓', price: 80 },
     { id: 'sunglass', slot: 'face', name: 'サングラス', icon: '🕶', price: 120 },
     { id: 'bell', slot: 'neck', name: 'すず', icon: '🔔', price: 50 },
@@ -76,8 +77,14 @@
     { id: 'kofun', name: 'こふんの丘', price: 100 },
     { id: 'castle', name: 'おしろ', price: 150 },
     { id: 'worldmap', name: 'せかいちず', price: 150 },
-    { id: 'night', name: 'よぞら', price: 200 }
+    { id: 'night', name: 'よぞら', price: 200 },
+    { id: 'snow', name: 'ゆきげしき', price: 120, months: [12, 1, 2] },
+    { id: 'sakura', name: 'さくら', price: 120, months: [3, 4] },
+    { id: 'hanabi', name: 'はなび', price: 120, months: [7, 8] },
+    { id: 'momiji', name: 'もみじ', price: 120, months: [10, 11] }
   ];
+  // 季節限定のものは、その月だけお店に出る（持っていればいつでも使える）
+  const inSeason = x => !x.months || x.months.includes(new Date().getMonth() + 1);
   const SLOT_NAME = { head: 'あたま', face: 'かお', neck: 'くび' };
 
   /* ===================== 今日のミッション ===================== */
@@ -128,7 +135,13 @@
         <rect width="${w}" height="${h}" fill="url(#sky${gid})"/>${stars}<circle cx="${w - 50}" cy="40" r="18" fill="#fff6c8"/><circle cx="${w - 43}" cy="35" r="16" fill="#18224a" opacity=".9"/>
         <path d="M0 ${h * .78} Q${w * .3} ${h * .7} ${w * .6} ${h * .76} T${w} ${h * .74} V${h} H0Z" fill="#26304f"/>`;
     }
-    const sky = id === 'castle' ? ['#ffd9b3', '#ffeedd'] : ['#9fd3f2', '#e3f4fb'];
+    if (id === 'hanabi') {
+      const burst = (cx, cy, r, c) => Array.from({ length: 12 }, (_, k) => { const a = Math.PI * k / 6; return `<line x1="${cx}" y1="${cy}" x2="${(cx + r * Math.cos(a)).toFixed(1)}" y2="${(cy + r * Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`; }).join('');
+      return `${g}<stop offset="0" stop-color="#111a3d"/><stop offset="1" stop-color="#2c2f6a"/></linearGradient></defs>
+        <rect width="${w}" height="${h}" fill="url(#sky${gid})"/>${burst(w * .25, h * .25, 26, '#ffd34d')}${burst(w * .7, h * .2, 32, '#ff6b8a')}${burst(w * .5, h * .4, 18, '#7ad1ff')}
+        <path d="M0 ${h * .78} Q${w * .3} ${h * .72} ${w * .6} ${h * .77} T${w} ${h * .75} V${h} H0Z" fill="#232848"/>`;
+    }
+    const sky = id === 'castle' ? ['#ffd9b3', '#ffeedd'] : id === 'snow' ? ['#c9d6e3', '#eef3f8'] : id === 'momiji' ? ['#ffd9a8', '#fff3df'] : ['#9fd3f2', '#e3f4fb'];
     let scene = '';
     if (id === 'kofun') {
       scene = `<path d="M${w * .1} ${h * .76} Q${w * .1} ${h * .5} ${w * .32} ${h * .5} L${w * .4} ${h * .55} L${w * .5} ${h * .47} Q${w * .66} ${h * .45} ${w * .7} ${h * .76}Z" fill="#7fb36a"/>
@@ -137,6 +150,16 @@
       scene = `<g fill="#f5f1e8" stroke="#555" stroke-width="1.5"><rect x="${w * .62}" y="${h * .42}" width="${w * .22}" height="${h * .34}"/><rect x="${w * .66}" y="${h * .28}" width="${w * .14}" height="${h * .14}"/></g>
         <g fill="#3f4a5a"><path d="M${w * .58} ${h * .44} L${w * .73} ${h * .34} L${w * .88} ${h * .44}Z"/><path d="M${w * .63} ${h * .3} L${w * .73} ${h * .2} L${w * .83} ${h * .3}Z"/></g>
         <rect x="${w * .56}" y="${h * .74}" width="${w * .34}" height="${h * .04}" fill="#8c8c8c"/>`;
+    } else if (id === 'snow') {
+      scene = Array.from({ length: 26 }, (_, k) => `<circle cx="${(k * 47) % w}" cy="${(k * 29) % (h * .7)}" r="${k % 3 ? 2 : 3}" fill="#fff" opacity=".9"/>`).join('') +
+        `<path d="M${w * .7} ${h * .74} l20 -40 l20 40z" fill="#5f8f6a"/><path d="M${w * .7 + 6} ${h * .62} l14 -26 l14 26z" fill="#fff" opacity=".85"/>`;
+    } else if (id === 'sakura') {
+      scene = `<rect x="${w * .78}" y="${h * .38}" width="8" height="${h * .38}" fill="#7a5a3a"/>
+        <circle cx="${w * .8}" cy="${h * .36}" r="34" fill="#f6b8cb"/><circle cx="${w * .72}" cy="${h * .42}" r="22" fill="#f9c9d7"/><circle cx="${w * .88}" cy="${h * .43}" r="22" fill="#f9c9d7"/>` +
+        Array.from({ length: 14 }, (_, k) => `<ellipse cx="${(k * 61) % w}" cy="${(k * 37) % (h * .65)}" rx="3" ry="2" fill="#f6a5bd" opacity=".9"/>`).join('');
+    } else if (id === 'momiji') {
+      scene = `<rect x="${w * .8}" y="${h * .4}" width="8" height="${h * .36}" fill="#6b4a2e"/><circle cx="${w * .82}" cy="${h * .36}" r="32" fill="#e8662c"/><circle cx="${w * .74}" cy="${h * .44}" r="20" fill="#f0a04b"/>` +
+        Array.from({ length: 12 }, (_, k) => `<path d="M${(k * 53) % w} ${(k * 41) % (h * .65)} l4 -6 l4 6 l-4 -2z" fill="#d6463b" opacity=".85"/>`).join('');
     } else if (id === 'worldmap') {
       scene = `<g fill="#bfe3b4" opacity=".9"><path d="M30 60 q20 -20 50 -8 q15 18 -5 34 q-25 10 -45 -6z"/><path d="M110 50 q40 -18 80 0 q12 22 -14 30 q-30 6 -40 26 q-20 -6 -26 -26z"/>
         <path d="M200 90 q30 -6 40 12 q-6 22 -30 18 q-16 -8 -10 -30z"/><path d="M60 110 q14 -4 18 14 q-4 24 -16 30 q-10 -20 -2 -44z"/></g>
@@ -146,7 +169,7 @@
       <rect width="${w}" height="${h}" fill="url(#sky${gid})"/>
       ${id === 'worldmap' ? '' : `<circle cx="50" cy="40" r="16" fill="#fff3b0" opacity=".9"/>`}
       ${scene}
-      <path d="M0 ${h * .76} Q${w * .5} ${h * .68} ${w} ${h * .76} V${h} H0Z" fill="${id === 'castle' ? '#c9b48a' : '#8fcf7d'}"/>`;
+      <path d="M0 ${h * .76} Q${w * .5} ${h * .68} ${w} ${h * .76} V${h} H0Z" fill="${id === 'castle' ? '#c9b48a' : id === 'snow' ? '#f7fafc' : id === 'momiji' ? '#c9a46a' : '#8fcf7d'}"/>`;
   }
 
   // ハニー本体。cx, base は足もとの中心。sz は大きさの倍率
@@ -230,7 +253,8 @@
       hachimaki: `<path d="M-26 -108 Q 0 -102 26 -108 L 26 -100 Q 0 -94 -26 -100Z" fill="#fff" stroke="#d6463b" stroke-width="2"/><circle cx="0" cy="-102" r="4" fill="#d6463b"/><path d="M26 -104 l14 -6 M26 -102 l14 4" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`,
       mugiwara: `<ellipse cx="0" cy="-114" rx="42" ry="8" fill="#f2cf5b" stroke="#c9a23a" stroke-width="1.5"/><path d="M-20 -114 Q -18 -138 0 -138 Q 18 -138 20 -114Z" fill="#f2cf5b" stroke="#c9a23a" stroke-width="1.5"/><rect x="-20" y="-120" width="40" height="5" fill="#d6463b"/>`,
       eboshi: `<path d="M-18 -112 Q -20 -150 6 -158 Q 20 -150 18 -112Z" fill="#1d2027"/><path d="M-22 -112 h44" stroke="#1d2027" stroke-width="4"/>`,
-      crown: `<path d="M-22 -112 L -22 -134 L -11 -122 L 0 -138 L 11 -122 L 22 -134 L 22 -112Z" fill="#f4c542" stroke="#b8901a" stroke-width="2"/><circle cx="0" cy="-124" r="3.5" fill="#e2574c"/>`
+      crown: `<path d="M-22 -112 L -22 -134 L -11 -122 L 0 -138 L 11 -122 L 22 -134 L 22 -112Z" fill="#f4c542" stroke="#b8901a" stroke-width="2"/><circle cx="0" cy="-124" r="3.5" fill="#e2574c"/>`,
+      santa: `<path d="M-24 -112 Q -18 -146 12 -150 Q 30 -146 34 -126" fill="#d6463b"/><circle cx="35" cy="-124" r="7" fill="#fff"/><rect x="-28" y="-118" width="54" height="10" rx="5" fill="#fff"/>`
     },
     face: {
       glasses: `<g fill="none" stroke="#2a2f3a" stroke-width="2.5"><circle cx="-11" cy="-88" r="10"/><circle cx="11" cy="-88" r="10"/><path d="M-1 -88 h2"/></g>`,
@@ -522,17 +546,17 @@
           <span class="mi-ico">${f.icon}</span><b>${f.name}</b><span class="muted">XP +${f.xp}</span><span class="mi-price">🪙 ${f.price}</span></button>`).join('')}</div>`;
       }
       if (tab === 'wear') {
-        return Object.keys(SLOT_NAME).map(slot => `<h2>${SLOT_NAME[slot]}</h2><div class="mon-items">${WEARS.filter(w => w.slot === slot).map(w => {
+        return Object.keys(SLOT_NAME).map(slot => `<h2>${SLOT_NAME[slot]}</h2><div class="mon-items">${WEARS.filter(w => w.slot === slot && (inSeason(w) || m.owned.includes(w.id))).map(w => {
           const own = m.owned.includes(w.id), on = m.wear[slot] === w.id;
           return `<button class="card mon-item ${on ? 'on' : ''}" data-wear="${w.id}" ${!own && m.coins < w.price ? 'disabled' : ''}>
-            <span class="mi-ico">${w.icon}</span><b>${w.name}</b><span class="mi-price">${on ? 'つけている' : own ? 'つける' : `🪙 ${w.price}`}</span></button>`;
+            <span class="mi-ico">${w.icon}</span><b>${w.name}</b>${w.months ? '<span class="mi-season">季節限定</span>' : ''}<span class="mi-price">${on ? 'つけている' : own ? 'つける' : `🪙 ${w.price}`}</span></button>`;
         }).join('')}</div>`).join('');
       }
       if (tab === 'room') {
-        return `<div class="mon-items">${ROOMS.map(r => {
+        return `<div class="mon-items">${ROOMS.filter(r => inSeason(r) || m.owned.includes(r.id)).map(r => {
           const own = m.owned.includes(r.id), on = m.room === r.id;
           return `<button class="card mon-item room ${on ? 'on' : ''}" data-room="${r.id}" ${!own && m.coins < r.price ? 'disabled' : ''}>
-            <svg viewBox="0 0 300 220" class="mi-room">${roomBg(r.id)}</svg><b>${r.name}</b><span class="mi-price">${on ? 'いまのへや' : own ? 'かえる' : `🪙 ${r.price}`}</span></button>`;
+            <svg viewBox="0 0 300 220" class="mi-room">${roomBg(r.id)}</svg><b>${r.name}</b>${r.months ? '<span class="mi-season">季節限定</span>' : ''}<span class="mi-price">${on ? 'いまのへや' : own ? 'かえる' : `🪙 ${r.price}`}</span></button>`;
         }).join('')}</div>`;
       }
       return `<h2>おみやげ帳（${m.souvenirs.length}/${SOUVENIRS.length}）</h2>
