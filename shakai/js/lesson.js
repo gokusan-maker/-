@@ -77,7 +77,7 @@
     let mapPrefs = null;
     if (M && field && field.id === 'geo' && unit && !testOnly) {
       const near = M.PREFS.filter(p => items.some(it => it.a === p.name || it.q.includes(p.name)));
-      mapPrefs = shuffle(near.length >= 2 ? near : M.PREFS, seed + 'm').slice(0, 2);
+      if (near.length >= 2) mapPrefs = shuffle(near, seed + 'm').slice(0, 2);
     }
     const TNi = mapPrefs ? TN - 2 : TN;
     // 確認テスト：練習問題とは別の並びで20問（記号10問＋記述10問をめざす）
@@ -219,7 +219,7 @@
 
     return {
       title, practice: testOnly ? 0 : practice.length, test: nAns,
-      summary: testOnly ? 0 : (summaryPages ? items.length : 0),
+      sumCount: testOnly ? 0 : (summaryPages ? items.length : 0),
       html: testOnly ? testPages + teacher : cover + summaryPages + practicePages + testPages + teacher
     };
   }

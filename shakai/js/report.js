@@ -26,7 +26,15 @@
     const mastered = all.filter(it => o.isMastered(it.id)).length;
     const studyDays = Object.keys(S.days || {}).length;
     const exams = ((S.ext || {}).exam || {}).history || [];
-    const weak = all.filter(it => o.isWeak(it.id)).sort((a, b) => (rec(b.id).w - rec(a.id).w)).slice(0, 14);
+    const weakAll = all.filter(it => o.isWeak(it.id)).sort((a, b) => (rec(b.id).w - rec(a.id).w));
+    // 右の列の残りの高さ（約140mm）に収まる分だけのせる。1行は全角およそ24字・約4.3mm
+    const weak = [];
+    let usedMm = 0;
+    for (const it of weakAll) {
+      const h = Math.ceil(it.q.length / 24) * 4.3 + Math.ceil(it.a.length / 24) * 4.3 + 2;
+      if (usedMm + h > 140 || weak.length >= 14) break;
+      weak.push(it); usedMm += h;
+    }
     const pct = (a, b) => b ? Math.round(a / b * 100) : null;
     const bar = (v, color) => `<span class="rp-bar"><i style="width:${v || 0}%;background:${color}"></i></span>`;
     const FC = { geo: '#2f9e6e', his: '#d9622b', civ: '#3a6fd8' };
@@ -67,7 +75,7 @@
           <div>
             <h2 class="lp-h2">実力テストの成績</h2>${examHtml}
             <h2 class="lp-h2">よくまちがえる問題</h2>
-            ${weak.length ? `<ol class="rp-weak">${weak.map(it => `<li>${esc(it.q)}<b>→ ${esc(it.a)}</b></li>`).join('')}</ol>` : '<p class="rp-none">まちがえたままの問題はありません。</p>'}
+            ${weak.length ? `<ol class="rp-weak">${weak.map(it => `<li>${esc(it.q)}<b>→ ${esc(it.a)}</b></li>`).join('')}</ol>${weakAll.length > weak.length ? `<p class="rp-none">ほか${weakAll.length - weak.length}問（アプリの「苦手復習」で確認できます）</p>` : ''}` : '<p class="rp-none">まちがえたままの問題はありません。</p>'}
           </div>
         </div>
         <p class="rp-note">「覚えた」は同じ問題に2回続けて正解したもの。正答率はこれまでのすべての解答から計算しています。</p>
@@ -99,7 +107,7 @@
   .rp-weak li { padding: .8mm 0; border-bottom: 1px dotted #bbb; }
   .rp-weak b { display: block; color: #c0392b; }
   .rp-none { font-size: 9pt; color: #555; }
-  .rp-note { position: absolute; left: 14mm; right: 14mm; bottom: 10mm; font-size: 7.5pt; color: #666; }
+  .rp-note { margin-top: 4mm; font-size: 7.5pt; color: #666; }
   `;
 
   window.SHAKAI_REPORT = { build, CSS };

@@ -1010,7 +1010,7 @@
     // 保護者・先生向けの学習レポート（A4 1枚）を、授業用プリントと同じプレビューで開く
     $('#report').onclick = () => {
       if (!window.SHAKAI_REPORT || !App.previewDoc) return window.print();
-      App.previewDoc(window.SHAKAI_REPORT.build(S, window.SHAKAI, { name: curUser().name, today: today(), isMastered, isWeak }));
+      App.previewDoc(window.SHAKAI_REPORT.build(S, window.SHAKAI, { name: curUser().name, today: today(), isMastered, isWeak }), renderStats);
     };
     $('#home').onclick = renderHome;
     $('#print').onclick = renderPrint;

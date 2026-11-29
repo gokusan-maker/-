@@ -171,12 +171,22 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     await p.click('.choice[data-k="0"]'); await p.click('.quit'); await p.click('#home');
   });
   await step('学習レポート', async () => {
+    // 問題文の長い問題をたくさんまちがえた状態にする
+    await p.evaluate(() => {
+      const S = JSON.parse(localStorage['shakai-drill-v1']);
+      window.SHAKAI.UNITS.flatMap(u => u.items).sort((a, b) => b.q.length - a.q.length).slice(0, 40)
+        .forEach(it => { S.items[it.id] = { c: 0, w: 5, s: 0, box: 0, due: '2000-01-01' }; });
+      localStorage['shakai-drill-v1'] = JSON.stringify(S);
+    });
+    await p.goto(URL);
     await p.click('#btn-stats'); await p.click('#report');
     if (await p.$$eval('.rp-units tbody tr', x => x.length) !== 21) throw new Error('学習レポートの単元の行が21ではない');
     // A4 1枚に収まっていること（プレビューの縮小の影響を受けない offsetHeight で測る）
     const h = await p.$eval('.lp-page', el => el.offsetHeight / 3.7795);
     if (h > 297.5) throw new Error('学習レポートがA4をこえている ' + h.toFixed(0) + 'mm');
-    await p.click('#back'); await p.click('#home');
+    await p.click('#back');
+    if (!(await p.$('.forecast'))) throw new Error('レポートの「もどる」で記録の画面にもどらない');
+    await p.click('#home');
   });
   await step('使い方', async () => {
     await p.click('[data-mode="x:help"]');

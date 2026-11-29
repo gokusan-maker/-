@@ -78,6 +78,10 @@ Object.entries(ctx.window.SHAKAI_READINGS).forEach(([a, r]) => {
 });
 
 /* ---------- 年代ならべかえ ---------- */
+// 年表ワーク（逆）の語群の記号（ア〜ンの46こ）が足りること
+[[0, 1184], [1185, 1602], [1603, 1867], [1868, 9999]].forEach(([a, b]) =>
+  check(EVENTS.filter(e => e.y >= a && e.y <= b).length <= 46, `${a}〜${b}年のできごとが46件をこえている（年表ワーク（逆）の記号が足りない）`));
+
 EVENTS.forEach(e => {
   check(Number.isInteger(e.y) && e.y > 0 && e.y <= new Date().getFullYear(), `できごとの年が不正: ${e.t}`);
   check(e.t.length > 0, 'できごとの文が空');
@@ -126,7 +130,7 @@ UNITS.forEach(u => {
   check(doc.html === again.html, `${u.id}: 授業プリントが作るたびに変わる`);
   check(doc.test === 20, `${u.id}: 確認テストが20問ではない（${doc.test}問）`);
   check(doc.practice === Math.min(40, u.items.length), `${u.id}: 練習問題の数がおかしい（${doc.practice}問）`);
-  check(doc.summary === u.items.length && (doc.html.match(/<td class="a">/g) || []).length === u.items.length, `${u.id}: 要点まとめに単元の全問がのっていない`);
+  check(doc.sumCount === u.items.length && (doc.html.match(/<td class="a">/g) || []).length === u.items.length, `${u.id}: 要点まとめに単元の全問がのっていない`);
   // 解答の記号（ア〜エ）が、選択肢の正解と合っているか
   const choiceQs = (doc.html.match(/<div class="lp-ch">/g) || []).length;
   const keys = (doc.html.match(/<b>[アイウエ]<\/b>　/g) || []).length;
@@ -137,7 +141,7 @@ UNITS.forEach(u => {
   check(b.html !== doc.html && b.test === 20, `${u.id}: テストの種類Bが作れない`);
   // 白地図つき（地理の単元だけ資料問題が入り、答えの数は20のまま）
   const wm = ctx.window.SHAKAI_LESSON.build(ctx.window.SHAKAI, { unitId: u.id, no: 1, map: ctx.window.SHAKAI_MAP });
-  check(wm.test === 20 && wm.html.includes('class="lp-map"') === (u.field === 'geo'), `${u.id}: 白地図の資料問題の入り方がおかしい`);
+  check(wm.test === 20 && (!wm.html.includes('class="lp-map"') || u.field === 'geo'), `${u.id}: 白地図の資料問題の入り方がおかしい`);
 });
 ctx.window.SHAKAI_PRINT_TESTS.forEach(t => {
   const items = t.fieldId ? UNITS.filter(u => u.field === t.fieldId).flatMap(u => u.items) : all;

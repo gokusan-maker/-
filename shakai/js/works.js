@@ -117,7 +117,7 @@
   }
 
   // 年表ワーク（逆）：年を見て、語群からできごとを記号でえらぶ
-  const KANA30 = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホ'.split('');
+  const KANA30 = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン'.split('');
   function buildTimelineRev(SH, eraId) {
     const era = ERAS.find(e => e.id === eraId);
     const evs = SH.EVENTS.filter(e => e.y >= era.from && e.y <= era.to).slice().sort((a, b) => a.y - b.y);

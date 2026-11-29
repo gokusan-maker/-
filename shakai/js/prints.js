@@ -126,14 +126,14 @@
       window.onresize = () => { if ($('#lp-doc')) fit(); else window.onresize = null; };
       // 印刷用のクラスは印刷のときだけ効く。プレビュー中はつけたままにして、ブラウザのメニューから印刷しても崩れないように
       document.body.classList.add('printing-lesson');
-      $('#back').onclick = menu;
+      $('#back').onclick = opts.back || menu;
       $('#doprint').onclick = () => window.print();
       window.scrollTo(0, 0);
     }
 
     App.openPrints = menu;
     // ほかの画面から、作ったプリント（{ title, summary, html }）をプレビューで開く
-    App.previewDoc = doc => preview({ doc });
+    App.previewDoc = (doc, back) => preview({ doc, back });
     const btn = document.getElementById('btn-prints');
     if (btn) btn.onclick = () => { if (!document.querySelector('#view .qhead') || confirm('ホームにもどりますか？')) menu(); };
   });

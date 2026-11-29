@@ -323,7 +323,8 @@
       const streak = st.lastDay === App.today() || st.lastDay === yesterday ? st.streak : 0;
       if ([3, 7, 14, 30, 50, 100].includes(streak)) lines.push(`${streak}日連続で勉強してるね！すごい！`);
       const lv = levelInfo(m.xp).level, next = STAGES.find(x => x.min > lv);
-      if (next && next.min - lv <= 2) lines.push(`あと${next.min - lv}レベルで進化しそう…！`);
+      if (lv === 1) lines.push('タマゴがときどき動いてる…もうすぐ生まれそう！');
+      else if (next && next.min - lv <= 2) lines.push(`あと${next.min - lv}レベルで進化しそう…！`);
       const today = (st.days || {})[App.today()] || 0, h = new Date().getHours();
       if (!today && h >= 16) lines.push('きょうはまだ勉強してないよ。いっしょにやろう！');
       if (today >= (st.settings.goal || 20) && st.settings.goal) lines.push('きょうの目標たっせい！ えらい！');
@@ -355,6 +356,7 @@
       const key = formKey(s1, m.branch);
       if (!m.seen.includes(key)) m.seen.push(key);
       App.save();
+      if (!shown()) return;   // 相棒を非表示にしているときは演出を出さない
       // ふつうのレベルアップは、勉強のじゃまをしないよう吹き出しだけ
       if (!evolved) { bubble(`レベルアップ！ Lv${after}（🪙+${COIN_LEVEL * (after - before)}）`); sound.done(); return; }
       const ov = document.createElement('div');
