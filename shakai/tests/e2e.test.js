@@ -170,6 +170,14 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     await p.click('#only'); await p.click('#hide'); await p.click('#quiz');
     await p.click('.choice[data-k="0"]'); await p.click('.quit'); await p.click('#home');
   });
+  await step('学習レポート', async () => {
+    await p.click('#btn-stats'); await p.click('#report');
+    if (await p.$$eval('.rp-units tbody tr', x => x.length) !== 21) throw new Error('学習レポートの単元の行が21ではない');
+    // A4 1枚に収まっていること（プレビューの縮小の影響を受けない offsetHeight で測る）
+    const h = await p.$eval('.lp-page', el => el.offsetHeight / 3.7795);
+    if (h > 297.5) throw new Error('学習レポートがA4をこえている ' + h.toFixed(0) + 'mm');
+    await p.click('#back'); await p.click('#home');
+  });
   await step('使い方', async () => {
     await p.click('[data-mode="x:help"]');
     if (await p.$$eval('.help-sec', x => x.length) < 5) throw new Error('使い方の項目が足りない');

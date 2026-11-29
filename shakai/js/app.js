@@ -1004,10 +1004,14 @@
 
       <div class="row no-print" style="margin-top:20px">
         <button class="btn sub" id="print">📄 プリントをつくる</button>
-        <button class="btn sub" id="printstats">🖨 この記録を印刷</button>
+        <button class="btn sub" id="report">📄 学習レポート（A4）</button>
       </div>
       <div class="row no-print" style="margin-top:10px"><button class="btn sub" id="home">ホームへ</button></div>`;
-    $('#printstats').onclick = () => window.print();
+    // 保護者・先生向けの学習レポート（A4 1枚）を、授業用プリントと同じプレビューで開く
+    $('#report').onclick = () => {
+      if (!window.SHAKAI_REPORT || !App.previewDoc) return window.print();
+      App.previewDoc(window.SHAKAI_REPORT.build(S, window.SHAKAI, { name: curUser().name, today: today(), isMastered, isWeak }));
+    };
     $('#home').onclick = renderHome;
     $('#print').onclick = renderPrint;
     window.scrollTo(0, 0);

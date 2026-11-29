@@ -30,7 +30,7 @@
       if (document.getElementById('lp-style')) return;
       const s = document.createElement('style');
       s.id = 'lp-style';
-      s.textContent = L.CSS + (window.SHAKAI_WORKS_CSS || '');
+      s.textContent = L.CSS + (window.SHAKAI_WORKS_CSS || '') + ((window.SHAKAI_REPORT || {}).CSS || '');
       document.head.appendChild(s);
     }
 
@@ -132,6 +132,8 @@
     }
 
     App.openPrints = menu;
+    // ほかの画面から、作ったプリント（{ title, summary, html }）をプレビューで開く
+    App.previewDoc = doc => preview({ doc });
     const btn = document.getElementById('btn-prints');
     if (btn) btn.onclick = () => { if (!document.querySelector('#view .qhead') || confirm('ホームにもどりますか？')) menu(); };
   });
